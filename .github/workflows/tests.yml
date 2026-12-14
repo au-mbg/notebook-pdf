@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/jupyterlite-pdf']
   pull_request:
 
 jobs:
@@ -19,3 +19,11 @@ jobs:
 
       - name: Run unit tests
         run: uv run pytest -m "not integration" --cov=src/notebook_pdf --cov-report=term-missing
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/check-wheels

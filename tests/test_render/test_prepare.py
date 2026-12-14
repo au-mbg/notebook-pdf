@@ -56,11 +56,13 @@ def test_validate_image_urls_passes_on_good_urls(mocker, notebook_with_image_url
     mocker.patch("requests.head", return_value=mock_resp)
 
     from notebook_pdf.render._prepare import validate_image_urls
+
     validate_image_urls(notebook_with_image_urls)  # should not raise
 
 
 def test_validate_image_urls_raises_on_bad_url(mocker, notebook_with_image_urls):
     """Exception raised listing all URLs that did not return 200."""
+
     def fake_head(url, **kwargs):
         resp = mock.Mock()
         resp.status_code = 200 if "good" in url else 404
@@ -69,6 +71,7 @@ def test_validate_image_urls_raises_on_bad_url(mocker, notebook_with_image_urls)
     mocker.patch("requests.head", side_effect=fake_head)
 
     from notebook_pdf.render._prepare import validate_image_urls
+
     with pytest.raises(Exception, match="missing.png"):
         validate_image_urls(notebook_with_image_urls)
 
@@ -82,6 +85,7 @@ def test_validate_image_urls_ignores_non_markdown(mocker):
     nb = make_notebook(("code", "url = 'https://example.com/img.png'"))
 
     from notebook_pdf.render._prepare import validate_image_urls
+
     validate_image_urls(nb)  # should not raise; code cells are ignored
 
 
@@ -129,3 +133,17 @@ def test_prepare_strips_markers_before_render(tmp_path, notebook_with_marker):
 
     assert (tmp_path / "stripped.pdf").exists()
 
+
+def test_pdf_setup_preserves_exam_work():
+    from notebook_pdf.render._prepare import prepare_notebook
+
+    book = make_notebook(
+        ("code", "%pip install notebook_pdf"),
+        ("code", "from notebook_pdf import notebook2pdf\nnotebook2pdf()"),
+        ("markdown", "notebook2pdf()"),
+        ("code", "print(42)\nnotebook2pdf()"),
+    )
+    assert [c.source for c in prepare_notebook(book).cells] == [
+        "notebook2pdf()",
+        "print(42)\nnotebook2pdf()",
+    ]

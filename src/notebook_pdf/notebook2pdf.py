@@ -8,7 +8,7 @@ from typing import Literal
 import nbformat
 
 from ._colab import notebook2pdf_colab
-from ._env import is_colab
+from ._env import is_colab, is_pyodide
 from ._local import notebook2pdf_local
 from .render import ensure_quarto
 
@@ -25,7 +25,8 @@ def notebook2pdf(
     """Convert the current notebook to PDF and deliver it.
 
     In Colab, the PDF is rendered in ``/content/pdfs/`` and automatically
-    downloaded to the browser.  Outside Colab, the PDF is written next to the
+    downloaded to the browser. JupyterLite requests an asynchronous browser
+    download using the companion extension. Locally, the PDF is written next to the
     source notebook and a clickable ``FileLink`` is displayed.
 
     Args:
@@ -37,8 +38,13 @@ def notebook2pdf(
         **kwargs:         Additional arguments forwarded to the retrieval function.
 
     Returns:
-        Absolute path to the generated PDF, or ``None`` if conversion failed.
+        Absolute path to the generated PDF, or None for a browser request or failed conversion.
     """
+    if is_pyodide():
+        from ._jupyterlite import request_pdf
+
+        return request_pdf()
+
     warnings.filterwarnings("ignore", category=nbformat.validator.MissingIDFieldWarning)
     locale.setlocale(locale.LC_ALL, "en_US.UTF-8")
 

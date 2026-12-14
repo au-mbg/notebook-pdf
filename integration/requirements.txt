@@ -1,0 +1,8 @@
+jupyter-builder==1.2.3
+jupyterlab==4.6.3
+notebook==7.6.2
+jupyterlite-core==0.8.3
+jupyterlite-pyodide-kernel[lock]==0.8.5
+jupyterlite-pdf-exporter==0.4.0
+playwright==1.60.0
+pypdf==6.21.4

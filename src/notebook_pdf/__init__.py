@@ -1,4 +1,4 @@
-"""PDF generation utilities for Colab and local Jupyter notebooks."""
+"""PDF generation utilities for JupyterLite, Colab and local Jupyter notebooks."""
 
 from .magic import register_magic
 from .notebook2pdf import notebook2pdf

@@ -1,8 +1,22 @@
 # notebook-pdf
 
-Convert Jupyter and Google Colab notebooks to PDF via [Quarto](https://quarto.org) and Typst. Works both in Colab and in a local Jupyter environment.
+Export a notebook from local Jupyter, Google Colab or an [enabled JupyterLite site](JUPYTERLITE.md). Local Jupyter and Colab use [Quarto](https://quarto.org) and Typst. JupyterLite uses Pandoc and Typst in the browser.
 
-## Installation
+## JupyterLite
+
+On a configured site, run your answers and put this in a separate final cell.
+
+```python
+from notebook_pdf import notebook2pdf
+
+notebook2pdf()
+```
+
+Check Downloads and open the PDF to verify your submission. **File → Download PDF (AU)** uses the same filters. Save a separate notebook backup before reloading. The export captures current cells and existing outputs. It does not execute subsequent cells or recompute edited answers.
+
+The site must include the companion frontend extension and preload the Python wheel. See the [build and integration guide](JUPYTERLITE.md).
+
+## Installation for local Jupyter and Colab
 
 In a notebook cell:
 

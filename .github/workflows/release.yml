@@ -8,24 +8,38 @@ on:
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: write
 
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v5
+      - uses: ./.github/actions/check-wheels
 
-      - name: Build wheel
-        run: |
-          uv build --wheel
-          cp dist/*.whl dist/notebook_pdf-latest-py3-none-any.whl
-
-      - name: Create GitHub Release
+      - name: Publish the verified wheel pair
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ github.ref_name }}" \
-            --title "${{ github.ref_name }}" \
-            --generate-notes \
-            dist/notebook_pdf-*.whl
+          set -euo pipefail
+          source build/lite-env/bin/activate
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "Tag does not match package version"; exit 1; }
+          cd dist
+          sha256sum --check SHA256SUMS
+          args=(--verify-tag --title "$GITHUB_REF_NAME")
+          prerelease=$(python -c 'from packaging.version import Version; import sys; print(Version(sys.argv[1]).is_prerelease)' "$version")
+          if [[ "$prerelease" == True ]]; then
+            args+=(--prerelease --latest=false)
+          else
+            cp "notebook_pdf-$version-py3-none-any.whl" notebook_pdf-latest-py3-none-any.whl
+            sha256sum notebook_pdf-latest-py3-none-any.whl >> SHA256SUMS
+          fi
+          if [[ -f "../releases/$GITHUB_REF_NAME.md" ]]; then
+            args+=(--notes-file "../releases/$GITHUB_REF_NAME.md")
+          else
+            args+=(--generate-notes)
+          fi
+          gh release create "$GITHUB_REF_NAME" "${args[@]}" ./*.whl SHA256SUMS
