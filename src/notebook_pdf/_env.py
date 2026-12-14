@@ -1,5 +1,12 @@
 """Environment detection helpers."""
 
+import sys
+
+
+def is_pyodide() -> bool:
+    """Detect the WebAssembly runtime without importing browser-only modules."""
+    return sys.platform == "emscripten"
+
 
 def is_colab() -> bool:
     """Return True if running inside Google Colab."""

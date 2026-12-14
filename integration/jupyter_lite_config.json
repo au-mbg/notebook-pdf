@@ -1,0 +1,8 @@
+{
+  "PyodideLockAddon": {
+    "enabled": true,
+    "constraints": ["-r pyodide-requirements.txt"],
+    "prefetch_extra": ["matplotlib", "numpy", "pandas", "notebook-pdf"],
+    "wheels": ["wheels"]
+  }
+}
