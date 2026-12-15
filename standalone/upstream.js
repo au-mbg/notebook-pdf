@@ -22,12 +22,16 @@ export async function member(archive, integrity, path) {
 
 export async function upstream({ url, integrity, path }) {
   try {
-    const response = await fetch(url, {
+    const cache = await caches.open('notebook-pdf-renderers-v1');
+    const hit = await cache.match(url);
+    const response = hit || await fetch(url, {
       credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
-      cache: 'force-cache',
     });
     if (!response.ok) throw Error('HTTP ' + response.status);
-    return await member(await response.arrayBuffer(), integrity, path);
+    const data = await response.arrayBuffer();
+    const result = await member(data, integrity, path);
+    if (!hit) await cache.put(url, new Response(data));
+    return result;
   } catch (e) {
     throw Error('Cannot load ' + path + ' from registry.npmjs.org. ' + e.message);
   }

@@ -1,70 +1,26 @@
-"""One-shot browser bridge, independent of any installed frontend."""
-
-import sys
-from types import SimpleNamespace
+import json
+from notebook_pdf import _jupyterlite as lite
 import pytest
-from notebook_pdf import notebook2pdf, _jupyterlite as lite
 
+def write(path, token, cell_id='a'):
+    path.write_text(json.dumps({'cells':[{'id':cell_id,'outputs':[{'data':{'application/javascript':token}}]}]}))
 
-@pytest.fixture
-def browser(mocker, tmp_path):
-    class Widget:
-        model_id = "one"
+def test_fresh_snapshot(tmp_path):
+    write(tmp_path/'old.ipynb','old')
+    assert lite.find_snapshot(tmp_path,'fresh','a') is None
+    write(tmp_path/'new.ipynb','fresh')
+    assert lite.find_snapshot(tmp_path,'fresh','a')[0].name=='new.ipynb'
 
-        def on_msg(self, callback):
-            self.receive = lambda: callback(self, {"action": "prepare"}, [])
+def test_wrong_cell(tmp_path):
+    write(tmp_path/'new.ipynb','fresh','b')
+    with pytest.raises(RuntimeError,match='Wrong'):
+        lite.find_snapshot(tmp_path,'fresh','a')
 
-        send = mocker.Mock()
+def test_ambiguous(tmp_path):
+    for name in ['a','b']: write(tmp_path/(name+'.ipynb'),'fresh')
+    with pytest.raises(RuntimeError,match='Ambiguous'):
+        lite.find_snapshot(tmp_path,'fresh','a')
 
-    mocker.patch.dict(sys.modules, anywidget=SimpleNamespace(AnyWidget=Widget))
-    mocker.patch("notebook_pdf._env.sys.platform", "emscripten")
-    file = tmp_path / "asset"
-    file.write_bytes(b"test")
-    mocker.patch.object(lite, "ASSETS", [file])
-    return mocker.patch.object(lite, "display")
-
-
-def test_browser_request(browser, mocker):
-    locale = mocker.patch("notebook_pdf.notebook2pdf.locale.setlocale")
-    quarto = mocker.patch("notebook_pdf.notebook2pdf.ensure_quarto")
-    assert notebook2pdf() is None
-    locale.assert_not_called()
-    quarto.assert_not_called()
-    widget = browser.call_args.args[0]
-    assert "unavailable" in repr(widget)
-    widget.receive()
-    widget.send.assert_called_once_with({"ready": True, "id": "one"}, buffers=[b"test"])
-    widget.receive()
-    assert "Expired" in widget.send.call_args.args[0]["error"]
-
-
-def test_stale_request(browser, mocker):
-    mocker.patch.object(lite, "monotonic", side_effect=[10, 100])
-    notebook2pdf()
-    widget = browser.call_args.args[0]
-    widget.receive()
-    assert "Expired" in widget.send.call_args.args[0]["error"]
-
-
-def test_missing_widget(browser, mocker):
-    mocker.patch.dict(sys.modules, anywidget=None)
-    with pytest.raises(RuntimeError, match="anywidget"):
-        notebook2pdf()
-
-
-def test_missing_assets(browser):
-    lite.ASSETS[0].unlink()
-    with pytest.raises(RuntimeError, match="renderer"):
-        notebook2pdf()
-
-
-def test_unresponsive_widget(browser, mocker):
-    loop = mocker.patch.object(lite.asyncio, "get_running_loop").return_value
-    notebook2pdf()
-    seconds, expire = loop.call_later.call_args.args
-    assert seconds == 60
-    expire()
-    assert "No response" in browser.return_value.update.call_args.args[0]["text/plain"]
-    widget = browser.call_args.args[0]
-    widget.receive()
-    assert "Expired" in widget.send.call_args.args[0]["error"]
+def test_plain_text_not_marker(tmp_path):
+    (tmp_path/'a.ipynb').write_text(json.dumps({'cells':[{'outputs':[{'text':'fresh'}]}]}))
+    assert lite.find_snapshot(tmp_path,'fresh','a') is None

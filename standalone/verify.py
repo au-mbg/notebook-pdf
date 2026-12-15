@@ -17,6 +17,7 @@ with ZipFile(wheel) as archive:
         raise ValueError("Invalid wheel")
     for name in (
         "bridge.js",
+        "portable.js",
         "_assets/worker.gz",
         "_assets/GPL.txt",
         "_assets/Pandoc.txt",

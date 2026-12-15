@@ -23,6 +23,15 @@ export function snapshot(doc) {
     throw Error('Cannot read this notebook model');
   const cells = [];
   for (const cell of structuredClone(doc.cells)) {
+    if (cell.cell_type === 'raw') {
+      const source = text(cell.source);
+      if (typeof source !== 'string') throw Error('Malformed raw cell');
+      if (!source.replace(/<!--[^]*?-->/g, '').trim()) continue;
+      // Preserve non-comment raw content literally, not as executable markup.
+      const fence = '`'.repeat(Math.max(3, ...Array.from(source.matchAll(/`+/g), m => m[0].length + 1)));
+      cells.push({cell_type: 'markdown', metadata: {}, source: fence + '\n' + source + '\n' + fence});
+      continue;
+    }
     if (cell.cell_type === 'markdown') {
       if (
         /<(?:img|iframe|video|audio|table|script|object)\b/i.test(
@@ -134,10 +143,7 @@ function dataframe(html) {
   );
   if (!rows.length || rows.some((row) => row.length !== rows[0].length))
     throw Error('Inconsistent table columns');
-  if (rows.some((row) => row.some((value) => value === '...')))
-    throw Error(
-      'Pandas truncated this table. Display all rows and columns before export.',
-    );
+  // Preserve displayed ellipses in truncated DataFrames.
   const parts = [];
   for (let i = 1; i < rows[0].length; i += 5) {
     // Pandoc places a table inside a single Typst figure. Tall figures can

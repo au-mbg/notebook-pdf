@@ -37,7 +37,7 @@ test('directives apply to leading comments only', () => {
 test('refuse empty and unsupported snapshots', () => {
   assert.throws(() => snapshot({ cells: [] }), /visible/);
   assert.throws(
-    () => snapshot({ cells: [{ cell_type: 'raw' }] }),
+    () => snapshot({ cells: [{ cell_type: 'invalid' }] }),
     /Unsupported/,
   );
   assert.throws(
@@ -123,4 +123,11 @@ test('check integrity before extracting only the pinned archive member', async (
   await assert.rejects(member(bytes, hash, 'wrong'), /Missing/);
   bytes[0] ^= 1;
   await assert.rejects(member(bytes, hash, 'package/file'), /integrity/);
+});
+
+test('comment-only raw cells are omitted and literal raw content retained', () => {
+  const doc = {cells:[code('answer=42'),{cell_type:'raw',source:'<!-- hidden -->'},{cell_type:'raw',source:'literal text'}]};
+  const result = snapshot(doc);
+  assert.equal(result.cells.length,3);
+  assert.match(result.cells[2].source,/literal text/);
 });
