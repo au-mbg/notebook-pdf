@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main, 'feature/jupyterlite-pdf']
+    branches: [main, 'feature/jupyterlite-pdf', 'feature/standalone-rc2']
   pull_request:
 
 jobs:

@@ -2,6 +2,8 @@ name: Tests (with Quarto)
 
 on:
   workflow_dispatch:
+  push:
+    branches: ['feature/standalone-rc2']
 
 jobs:
   test-with-quarto:

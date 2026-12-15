@@ -1,3 +1,5 @@
+> This guide describes the v0.4.0rc1 fallback. Check out that tag to reproduce the two-wheel build. See [RC2 standalone](STANDALONE.md) for the current design.
+
 # JupyterLite PDF downloads
 
 ## Exam use
