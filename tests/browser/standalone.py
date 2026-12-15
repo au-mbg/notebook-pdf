@@ -1,6 +1,7 @@
 """RC2 preflight serves only the local wheel. --pages uses the public URL."""
 
 import json
+import tomllib
 import os
 import sys
 import threading
@@ -11,7 +12,8 @@ from pypdf import PdfReader
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[2]
-wheel = root / "dist/notebook_pdf-0.4.0rc2-py3-none-any.whl"
+version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+wheel = root / f"dist/notebook_pdf-{version}-py3-none-any.whl"
 out = root / "build/standalone"
 out.mkdir(parents=True, exist_ok=True)
 site = "https://au-mbg.github.io/jupyterlite-playground/lab/index.html"
