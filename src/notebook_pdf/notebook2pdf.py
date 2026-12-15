@@ -26,7 +26,7 @@ def notebook2pdf(
 
     In Colab, the PDF is rendered in ``/content/pdfs/`` and automatically
     downloaded to the browser. JupyterLite requests an asynchronous browser
-    download using the companion extension. Locally, the PDF is written next to the
+    download using verified browser renderers. Locally, the PDF is written next to the
     source notebook and a clickable ``FileLink`` is displayed.
 
     Args:

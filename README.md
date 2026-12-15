@@ -4,7 +4,20 @@ Export a notebook from local Jupyter, Google Colab or an [enabled JupyterLite si
 
 ## JupyterLite
 
-On a configured site, run your answers and put this in a separate final cell.
+RC2 requires generic anywidget support in the host. First export automatically fetches and verifies pinned Pandoc and Typst packages
+from registry.npmjs.org (46 MB total). Conversion runs in the browser. Use the versioned URL below for RC2. Start in a fresh Python kernel.
+
+```python
+#| eval: false
+#| code-fold: true
+try:
+    import notebook_pdf
+    print("Already installed")
+except ImportError:
+    %pip install -q "notebook_pdf @ https://au-mbg.github.io/notebook-pdf/wheels/notebook_pdf-0.4.0rc2-py3-none-any.whl"
+```
+
+Execute your answers, then run this dedicated final cell.
 
 ```python
 from notebook_pdf import notebook2pdf
@@ -12,9 +25,10 @@ from notebook_pdf import notebook2pdf
 notebook2pdf()
 ```
 
-Check Downloads and open the PDF to verify your submission. **File → Download PDF (AU)** uses the same filters. Save a separate notebook backup before reloading. The export captures current cells and existing outputs. It does not execute subsequent cells or recompute edited answers.
-
-The site must include the companion frontend extension and preload the Python wheel. See the [build and integration guide](JUPYTERLITE.md).
+Check Downloads and open the PDF to verify the last answer, tables and figures.
+Save a separate notebook backup before reloading. The export captures the current
+document and existing outputs without recomputing edited answers.
+See [standalone builds and limitations](STANDALONE.md).
 
 ## Installation for local Jupyter and Colab
 

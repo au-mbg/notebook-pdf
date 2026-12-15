@@ -1,25 +1,18 @@
-name: Check coordinated notebook-pdf wheels
-description: Build the release pair and test downloads from the installed wheels
+name: Check standalone wheel
+description: Build the release wheel and test the browser bridge
 runs:
   using: composite
   steps:
     - uses: actions/setup-node@v4
       with:
-        node-version: '22'
+        node-version: '22.14.0'
     - shell: bash
       run: |
         set -euo pipefail
         uv venv --python 3.12 build/lite-env
         source build/lite-env/bin/activate
-        uv pip install -r integration/requirements.txt
-        python integration/build_wheels.py
-        uv pip install dist/notebook_pdf_jupyterlite-*.whl
-        python integration/build_site.py
+        uv pip install playwright==1.60.0 pypdf==6.21.4 packaging
+        bash standalone/build.sh
+        node --experimental-default-type=module --test standalone/bridge.test.mjs
         playwright install --with-deps chromium
-        python integration/serve.py >build/http.log 2>&1 &
-        server=$!
-        trap 'kill "$server"' EXIT
-        curl --fail --retry 10 --retry-connrefused -o /dev/null http://127.0.0.1:8860/lab/index.html
-        export CHANNEL=chromium
-        python tests/browser/downloads.py
-        python tests/browser/faults.py
+        CHANNEL=chromium python tests/browser/standalone.py
